@@ -951,10 +951,22 @@
     try {
       audioContext = new (window.AudioContext || window.webkitAudioContext)();
       const arrayBuffer = await file.arrayBuffer();
-      audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+
+      const timeout = (ms) => new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('timeout')), ms)
+      );
+
+      audioBuffer = await Promise.race([
+        audioContext.decodeAudioData(arrayBuffer),
+        timeout(12000)
+      ]);
     } catch (err) {
       console.error('Audio decode failed:', err);
-      showToast('⚠️ Could not read this file — try a different song or format (MP3 works best)', 'error');
+      if (err && err.message === 'timeout') {
+        showToast('⚠️ This file is taking too long — try a smaller file or open in Chrome', 'error');
+      } else {
+        showToast('⚠️ Could not read this file — try a different song or format (MP3 works best)', 'error');
+      }
       document.getElementById('songInfo').classList.remove('visible');
       return;
     }
@@ -974,12 +986,13 @@
     endR.value = (trimEnd / totalDuration) * 100;
 
     updateTrimLabels();
-    drawWaveform();
 
     document.getElementById('waveformWrap').classList.add('visible');
     document.getElementById('trimSection').classList.add('visible');
     document.getElementById('previewRow').classList.add('visible');
     document.getElementById('processBtn').disabled = false;
+
+    drawWaveform();
 
     setStep(1);
     showSection('sec2');
