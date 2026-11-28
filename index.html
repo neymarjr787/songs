@@ -948,9 +948,16 @@
 
     showToast('Loading song…');
 
-    audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    const arrayBuffer = await file.arrayBuffer();
-    audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+    try {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const arrayBuffer = await file.arrayBuffer();
+      audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+    } catch (err) {
+      console.error('Audio decode failed:', err);
+      showToast('⚠️ Could not read this file — try a different song or format (MP3 works best)', 'error');
+      document.getElementById('songInfo').classList.remove('visible');
+      return;
+    }
     totalDuration = audioBuffer.duration;
 
     // Set default trim: first 30 sec (or full if shorter)
